@@ -1,0 +1,76 @@
+@startuml dominio_soporte_v3
+title Modelo de Dominio v3 – IAM_Usuarios y Catalogo_Inventario
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam dpi 200
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam ArrowFontSize 11
+skinparam class {
+  BackgroundColor #FFFFFF
+  BackgroundColor<<Aggregate Root>> #FFF2CC
+  BackgroundColor<<Entity>> #DAE8FC
+  BackgroundColor<<Value Object>> #E1D5E7
+  BackgroundColor<<Domain Service>> #D5E8D4
+  BorderColor #444444
+}
+hide empty members
+
+package "IAM_Usuarios  (Subdominio Genérico)" as IAM {
+  class User <<Aggregate Root>> {
+    - Long id
+    - String firstName, lastName
+    - String email
+    - String documentNumber
+    - String phone
+    - String passwordHash
+    - Role role
+    - boolean active
+    + create / update
+    + activate() / deactivate()
+    + changePassword()
+  }
+  enum Role <<Value Object>> {
+    STUDENT
+    TEACHER
+    ADMINISTRATIVE
+    MANAGER
+    ADMIN
+  }
+}
+
+package "Catalogo_Inventario  (Subdominio de Soporte)" as CAT {
+  class Item <<Aggregate Root>> {
+    - Long id
+    - String code
+    - String name
+    - String description
+    - ItemStatus status
+    + markAsLoaned()
+    + markAsReturned(damaged)
+    + markAsLost()
+    + retire()
+  }
+  class Category <<Entity>> {
+    - String name
+    - int maxLoanHours
+    - boolean requiresGuarantee
+    + (Equipo 4 h, garantía)
+    + (Libro 72 h)
+    + (Objeto 24 h)
+  }
+  enum ItemStatus <<Value Object>> {
+    AVAILABLE
+    ON_LOAN
+    OUT_OF_SERVICE
+    RETIRED
+  }
+}
+
+Item "*" --> "1" Category
+IAM -[hidden]right- CAT
+
+@enduml

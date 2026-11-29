@@ -1,0 +1,81 @@
+@startuml dominio_circulacion_v3
+title Modelo de Dominio v3 – Circulacion_Prestamos_Reservas (Core Domain)
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam dpi 200
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam ArrowFontSize 11
+skinparam class {
+  BackgroundColor #FFFFFF
+  BackgroundColor<<Aggregate Root>> #FFF2CC
+  BackgroundColor<<Entity>> #DAE8FC
+  BackgroundColor<<Value Object>> #E1D5E7
+  BackgroundColor<<Domain Service>> #D5E8D4
+  BorderColor #444444
+}
+hide empty members
+
+package "Circulacion_Prestamos_Reservas  (Core Domain)" as CIR {
+  class Reservation <<Aggregate Root>> {
+    - Long id
+    - Instant startAt
+    - Instant endAt
+    - ReservationStatus status
+    + create(user, item, start, end)
+    + cancel()
+    + fulfill()   «al entregar»
+    + expire()    «30 min sin retiro»
+  }
+  class Loan <<Aggregate Root>> {
+    - Long id
+    - Instant checkedOutAt
+    - Instant dueAt
+    - Instant returnedAt
+    - PhysicalCondition deliveryCondition
+    - PhysicalCondition returnCondition
+    - DamageLevel returnDamageLevel
+    - String deliveryObservations
+    - String returnObservations
+    + create(user, item, deliveredBy)
+    + returnLoan(condition, level)
+    + statusAt(now): ACTIVE | OVERDUE | RETURNED
+  }
+  class Guarantee <<Entity>> {
+    - GuaranteeType type
+    - String description
+    - boolean returned
+  }
+  enum GuaranteeType <<Value Object>> {
+    DNI
+    UNIVERSITY_ID
+    OTHER
+  }
+  enum PhysicalCondition <<Value Object>> {
+    GOOD
+    FAIR
+    DAMAGED
+    LOST
+  }
+  enum ReservationStatus <<Value Object>> {
+    PENDING
+    FULFILLED
+    CANCELLED
+    EXPIRED
+  }
+  class BusinessHours <<Value Object>> {
+    + OPENING = 07:00
+    + CLOSING = 20:10
+    + zona America/Lima
+    + isOpen(instante)
+    + contains(inicio, fin)
+    + adjustToOpenHours(vencimiento)
+  }
+}
+
+Loan "1" *-- "0..1" Guarantee
+
+@enduml

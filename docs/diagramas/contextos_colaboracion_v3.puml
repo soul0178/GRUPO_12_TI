@@ -1,0 +1,36 @@
+@startuml contextos_colaboracion_v3
+title Mapa de Contextos y Colaboraciones v3 – Sistema de Préstamos EPCC
+skinparam shadowing false
+skinparam dpi 200
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowFontSize 11
+skinparam rectangle {
+  BackgroundColor #FFF2CC
+  BorderColor #444444
+}
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #444444
+}
+rectangle "Circulacion_Prestamos_Reservas\n(Core Domain)\n<b>Loan · Reservation</b>" as CIR
+rectangle "Catalogo_Inventario\n(Soporte)\n<b>Item · Category</b>" as CAT
+rectangle "Politicas_Sanciones\n(Soporte)\n<b>Sanction · PolicySettings</b>" as POL
+rectangle "IAM_Usuarios\n(Genérico)\n<b>User · Role</b>" as IAM
+rectangle "Reportes\n(Read model)\n<b>historial por usuario / ítem</b>" as REP
+
+CIR --> CAT : entrega → markAsLoaned()\ndevolución → markAsReturned(dañado) / markAsLost()
+CIR --> POL : devolución tardía → createOverdueSanction()\ndaño → suggestDamageSanction()\npérdida → createLossSanction()\nreserva sin retirar → createNoShowSanction()
+CIR ..> POL : ¿tiene sanción activa?\nmáximo de ítems y minutos de expiración
+CIR ..> IAM : ¿usuario activo?
+POL --> IAM : baneo → setActive(false)\nlevantar baneo → setActive(true)
+REP ..> CIR : lee préstamos
+REP ..> CAT : lee ítems
+REP ..> IAM : lee usuarios
+
+note bottom of POL
+  Comunicación síncrona entre servicios dentro de una misma
+  transacción (monolito modular). Las reservas pendientes se
+  expiran de forma perezosa al consultar o crear (sin scheduler).
+end note
+@enduml

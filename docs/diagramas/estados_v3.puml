@@ -1,0 +1,51 @@
+@startuml estados_v3
+title Máquinas de Estado v3 – Reserva, Préstamo, Sanción e Ítem
+skinparam shadowing false
+skinparam dpi 200
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam state {
+  BackgroundColor #FFF2CC
+  BorderColor #444444
+}
+state "Reserva" as R {
+  [*] --> PENDING : crear()\n[sin domingo, en horario,\nsin solape, sin sanción]
+  PENDING --> FULFILLED : entregar préstamo\n(personal)
+  PENDING --> CANCELLED : cancelar()\n[solo el dueño]
+  PENDING --> EXPIRED : 30 min tras el inicio\n[genera sanción NO_SHOW]
+  FULFILLED --> [*]
+  CANCELLED --> [*]
+  EXPIRED --> [*]
+}
+state "Préstamo (estado calculado)" as P {
+  [*] --> ACTIVE : entregar()\n[07:00–20:10, ítem disponible]
+  ACTIVE --> OVERDUE : now > dueAt
+  ACTIVE --> RETURNED : devolver()
+  OVERDUE --> RETURNED : devolver()\n[genera sanción OVERDUE]
+  RETURNED --> [*]
+}
+state "Sanción" as S {
+  [*] --> SUGGESTED : daño detectado\nal devolver
+  [*] --> ACTIVE : atraso, no recogió\no pérdida
+  SUGGESTED --> ACTIVE : confirmar (ADMIN)
+  SUGGESTED --> REJECTED : rechazar (ADMIN)
+  ACTIVE --> FINISHED : vence endAt
+  ACTIVE --> LIFTED : levantar (ADMIN)
+  note right of ACTIVE : ADMIN puede reducir\nlos días (reducir)
+  REJECTED --> [*]
+  FINISHED --> [*]
+  LIFTED --> [*]
+}
+state "Ítem" as I {
+  [*] --> AVAILABLE : alta
+  AVAILABLE --> ON_LOAN : entregar préstamo
+  ON_LOAN --> AVAILABLE : devuelto en buen estado
+  ON_LOAN --> OUT_OF_SERVICE : devuelto dañado
+  OUT_OF_SERVICE --> AVAILABLE : personal actualiza
+  AVAILABLE --> OUT_OF_SERVICE : personal actualiza
+  ON_LOAN --> RETIRED : devuelto como perdido
+  AVAILABLE --> RETIRED : dar de baja
+  OUT_OF_SERVICE --> RETIRED : dar de baja
+  RETIRED --> [*]
+}
+@enduml

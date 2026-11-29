@@ -1,0 +1,70 @@
+@startuml dominio_sanciones_v3
+title Modelo de Dominio v3 – Politicas_Sanciones
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam dpi 200
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam ArrowFontSize 11
+skinparam class {
+  BackgroundColor #FFFFFF
+  BackgroundColor<<Aggregate Root>> #FFF2CC
+  BackgroundColor<<Entity>> #DAE8FC
+  BackgroundColor<<Value Object>> #E1D5E7
+  BackgroundColor<<Domain Service>> #D5E8D4
+  BorderColor #444444
+}
+hide empty members
+
+package "Politicas_Sanciones  (Subdominio de Soporte)" as POL {
+  class Sanction <<Aggregate Root>> {
+    - Long id
+    - SanctionType type
+    - SanctionStatus status
+    - Instant startAt, endAt
+    - String reason
+    - Long loanId
+    - Long reservationId
+    - DamageLevel damageLevel
+    - boolean causedBan
+    - String adminNote
+    + confirm(días, nivel)
+    + reject()
+    + lift(motivo)
+    + reduce(días, motivo)
+  }
+  class PolicySettings <<Aggregate Root>> {
+    - int maxActiveItems  (3)
+    - int reservationExpirationMinutes  (30)
+  }
+  class SanctionRules <<Domain Service>> {
+    NO_SHOW 1 d · MINOR 3 d · MODERATE 15 d
+    SEVERE 60 d · LOSS 90 d · OVERDUE 1 d por día (máx. 30)
+    reincidencia ×2 / ×3 (ventana 180 d, tope 90 d)
+    baneo: más de 2 faltas graves (BAN_DAYS 3650)
+  }
+  enum SanctionType <<Value Object>> {
+    OVERDUE
+    DAMAGE
+    NO_SHOW
+    LOSS
+  }
+  enum DamageLevel <<Value Object>> {
+    MINOR
+    MODERATE
+    SEVERE
+  }
+  enum SanctionStatus <<Value Object>> {
+    SUGGESTED
+    ACTIVE
+    FINISHED
+    REJECTED
+    LIFTED
+  }
+}
+
+
+@enduml

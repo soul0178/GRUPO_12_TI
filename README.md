@@ -6,10 +6,24 @@ Sistema de préstamo y reserva de equipos, libros y objetos de la EPCC (UNSA). G
 |---|---|
 | `backend/` | API REST: Java 21, Spring Boot 3.5, PostgreSQL 16, Flyway, JWT |
 | `frontend/` | Web: React 19 + TypeScript, Vite, Tailwind, TanStack Query |
-| `docs/` | Informes (PDF) y diagramas UML (`.puml` + imagen) |
+| `docs/` | Informes (PDF), diagramas DDD/UML v3 (`.puml` + `.png`) y política de sanciones |
 | `docker-compose.yml` | Base de datos PostgreSQL para desarrollo |
 
-Avance: módulos M0–M5 (base, usuarios, inventario, sanciones, préstamos, reservas). Pendiente: M6 (historial y vencidos).
+## Funcionalidades
+
+- **Usuarios y roles:** estudiante, docente, administrativo, encargado (MANAGER) y administrador (ADMIN); inicio de sesión con JWT; búsqueda por texto y rol.
+- **Inventario:** ítems por categoría (Equipo 4 h con garantía, Objeto 24 h, Libro 72 h); estados disponible, prestado, fuera de servicio y de baja.
+- **Reservas:** sin domingos, dentro del horario de atención, sin solapes, máximo 3 ítems por usuario; expiran 30 min después del inicio. El personal las convierte en préstamo con **Entregar**.
+- **Préstamos y devoluciones:** entrega solo de 07:00 a 20:10 (hora de Lima); el vencimiento se ajusta al horario; la devolución registra el estado físico (bueno, regular, dañado, perdido).
+- **Sanciones:** no recoger una reserva (1 día), atraso (1 día por día), daño leve/moderado/extremo (3/15/60 días), pérdida (90 días); reincidencia ×2 / ×3 en 180 días; baneo con más de 2 faltas graves; el ADMIN confirma, rechaza, levanta o reduce. Detalle en [`docs/politica-sanciones.md`](docs/politica-sanciones.md).
+- **Reportes:** historial de préstamos por usuario y por ítem, con devoluciones totales, normales, dañadas y perdidas (solo personal).
+- **Políticas:** categorías y parámetros (máximo de ítems, minutos de expiración) editables por el ADMIN.
+
+## Documentación
+
+- [`docs/Informes/Informe_Sistema_EPCC_Grupo12.pdf`](docs/Informes): modelo DDD, módulos y políticas del sistema.
+- [`docs/Informes/Actividades_Integrantes_Grupo12.pdf`](docs/Informes): actividades por integrante.
+- [`docs/diagramas/`](docs/diagramas): dominio (circulación, soporte, sanciones), contextos y colaboraciones, estados y arquitectura (v3).
 
 ## Ejecutar en Ubuntu (22.04 / 24.04)
 
@@ -32,7 +46,7 @@ docker compose up -d          # desde la raíz del proyecto
 docker compose ps             # debe decir "healthy"
 ```
 PostgreSQL queda en `localhost:5440`, base `loans`, usuario `loans`, clave `loans`.
-**No hay que crear tablas a mano**: Flyway aplica las migraciones V1–V7 al arrancar el backend.
+**No hay que crear tablas a mano**: Flyway aplica las migraciones V1–V8 al arrancar el backend.
 
 Acceso manual: `docker exec -it loans-db psql -U loans -d loans`
 Reiniciar desde cero (borra datos): `docker compose down -v && docker compose up -d`
@@ -57,8 +71,8 @@ Abrir http://localhost:5173 e ingresar con el admin de pruebas.
 
 ### Pruebas
 ```bash
-cd backend  && ./mvnw verify    # 206 pruebas; requiere Docker activo (Testcontainers)
-cd frontend && npm test         # 102 pruebas
+cd backend  && ./mvnw clean verify    # requiere Docker activo (Testcontainers)
+cd frontend && npm test
 ```
 
 ## Producción

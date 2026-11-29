@@ -1,0 +1,49 @@
+@startuml modelo_capas_v3
+title Arquitectura v3 – Monolito modular por funcionalidad (Spring Boot + React)
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowFontSize 11
+skinparam nodesep 20
+skinparam ranksep 30
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #444444
+}
+skinparam package {
+  BackgroundColor #F5F5F5
+  BorderColor #444444
+}
+package "1. Frontend – React 19 + TypeScript + Vite" as FE {
+  rectangle "features: auth · users · inventory · loans · reservations · sanctions · reports" as F1
+  rectangle "shared: cliente HTTP (Axios) · TanStack Query · componentes" as F2
+  rectangle "Rutas protegidas por rol · menú superior" as F3
+}
+package "2. Seguridad y transversales (common)" as COM {
+  rectangle "JwtAuthenticationFilter · SecurityConfig · @PreAuthorize" as C1
+  rectangle "GlobalExceptionHandler · BusinessException · NotFoundException" as C2
+  rectangle "BusinessHours · LimaTime · Clock inyectable" as C3
+}
+package "3. Módulos funcionales (Spring Boot 3.5 / Java 21)" as MOD {
+  rectangle "Controller\n(REST, validación)" as L1
+  rectangle "Service\n(reglas de negocio)" as L2
+  rectangle "Repository\n(Spring Data JPA)" as L3
+  rectangle "Entity · DTO · Mapper" as L4
+  rectangle "auth · user · inventory · loan · reservation · sanction · report" as L5
+}
+package "4. Datos" as DATA {
+  database "PostgreSQL 16 – migraciones Flyway V1 a V8" as DB
+}
+F1 -[hidden]right- F2
+F2 -[hidden]right- F3
+C1 -[hidden]right- C2
+C2 -[hidden]right- C3
+L1 -[hidden]right- L2
+L2 -[hidden]right- L3
+L3 -[hidden]right- L4
+FE -down-> COM : HTTP / JSON + JWT (Bearer)
+COM -down-> MOD : autentica, autoriza, maneja errores
+MOD -down-> DATA : JPA / SQL
+L5 -[hidden]down- L1
+@enduml
